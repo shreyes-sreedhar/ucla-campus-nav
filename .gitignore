@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# OSMnx HTTP cache (raw API responses; regenerable)
+cache/
+
+# macOS
+.DS_Store

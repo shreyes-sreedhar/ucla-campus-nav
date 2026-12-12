@@ -1,0 +1,35 @@
+# UCLA Campus Navigator
+
+Shortest walking routes between UCLA buildings, with a stair-free accessibility mode.
+
+**Status:** Phase 1 in progress (routing engine + CLI).
+
+## Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Usage (planned)
+
+```bash
+python route.py "Royce Hall" "Boelter Hall" --accessible
+```
+
+## Project layout
+
+```
+campus_nav/   # library code (graph loading, buildings, A* search)
+tests/        # pytest suite
+data/         # cached OpenStreetMap graph + building list
+route.py      # command-line entry point
+```
+
+## Roadmap
+
+1. Routing engine: OSM walking graph, custom A*, accessibility mode, CLI
+2. Schedule-aware: flag tight transitions between classes
+3. React + Leaflet map UI
+4. Docker + GitHub Actions CI
