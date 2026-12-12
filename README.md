@@ -29,6 +29,17 @@ python -m campus_nav.graph --force  # re-download from OpenStreetMap
 | Total path length | 99.2 km |
 | Directed `highway=steps` edges | 586 |
 
+Buildings: 255 named OSM buildings (`building=*` with `name`), one point each,
+cached at `data/ucla_buildings.csv`. Names are matched exactly, by word prefix
+("boelter", "math sci"), or fuzzily for typos ("Boelterr Hal").
+
+```bash
+python -m campus_nav.buildings "boelter"   # resolve a name and snap it to the nearest path node
+```
+
+**Accessibility:** see [ACCESSIBILITY.md](ACCESSIBILITY.md) for measured gaps in
+the map data (missing elevators, no slope data, curb cuts) and how they're handled.
+
 ## Usage (planned)
 
 ```bash
