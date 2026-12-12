@@ -6,8 +6,8 @@ handles each one. Treat accessible routes as a **planning aid, not a guarantee**
 
 | Issue | Measured | Effect on routing | Plan |
 |---|---|---|---|
-| Removing stairs disconnects parts of the graph | 206 / 2,857 nodes (7%) in 100 small pieces | Some places have no step-free route *in the data* | Snap accessible routes only to step-free-reachable nodes; say clearly when no step-free route exists |
-| Buildings whose nearest path node is stairs-only | 29 / 255 (incl. Boelter Hall, Powell Library, Math Sciences, Young Hall) | Naive snapping would report "unreachable" even though a step-free node is ~5–20 m farther | Accessible mode snaps to the nearest step-free node (Step 5) |
+| Removing stairs disconnects parts of the graph | 206 / 2,857 nodes (7%) in 100 small pieces | Some places have no step-free route *in the data* | **Done:** accessible routes only start/end on the connected step-free network (2,651 nodes), so a route always exists |
+| Buildings whose nearest path node is stairs-only | 29 / 255 (incl. Boelter Hall, Powell Library, Math Sciences, Young Hall) | Naive snapping would report "unreachable" even though a step-free node is ~10–40 m farther | **Done:** accessible routes go to the closest step-free point and tell the user how far it ends from the building |
 | Elevators barely mapped | 5 `highway=elevator` nodes on campus | Real elevator links between levels are missing, so some stranding is a data gap, not reality | Report stranded areas; contribute fixes to OSM |
 | No slope data | `incline` only gives direction (up/down) on 132 ways, never a % grade | A long steep ramp/hill (e.g. Bruin Walk) looks "accessible" | Future: add elevation (USGS 3DEP) and penalize grades over 5% (ADA ramp max is 8.33%) |
 | Curb cuts | 474 `kerb` tags: 417 lowered, 33 raised | Raised curbs block wheelchairs but are currently ignored | Future: keep node tags and treat `kerb=raised` crossings like steps |

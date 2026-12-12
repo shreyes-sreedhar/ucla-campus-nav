@@ -51,8 +51,9 @@ and time at 1.4 m/s. Checked against networkx's Dijkstra on 500 random pairs
 ## Accessibility mode
 
 `accessible=True` **never uses stairs** (`highway=steps` edges are removed, not
-penalized). If no step-free route exists in the map data, the router says
-"No step-free route available" instead of falling back to stairs.
+penalized). If the path right next to a building needs stairs (29 of 255
+buildings, e.g. Boelter Hall), the route goes to the **closest step-free point**
+and says how far it ends from the building, instead of failing or using stairs.
 
 Each building connects to the network through every step-free-network node
 within 40 m of its nearest one; A* searches from all origin candidates to all
@@ -60,6 +61,22 @@ destination candidates at once (multi-source / multi-target via a virtual sink).
 Both modes share these endpoints, so accessible routes are never "shorter" than
 normal ones. On 1,000 random building pairs: 498 normal routes use stairs; their
 step-free alternatives are a median 90 m longer; 0 accessible routes contain stairs.
+
+Distances display in **feet / yards / miles** by default (metric optional);
+all internal math is in meters.
+
+## Tests
+
+```bash
+python -m pytest -q        # 42 tests, ~4 s, offline (uses committed data/)
+```
+
+Covers: the 5-node whiteboard trace (exact path and nodes expanded), A* vs
+networkx Dijkstra on 200 random pairs, heuristic admissibility on every edge,
+building to itself, known nearby pairs, accessible routes containing zero stairs
+and never beating normal routes, stairs-only destinations, disconnected graphs,
+name matching, and unit conversion. Verified by mutation: allowing stairs in
+accessible mode fails 3 tests; an overestimating heuristic fails 6.
 
 ## Usage (planned)
 
