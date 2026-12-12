@@ -2,10 +2,13 @@
 
 Accessibility policy
 --------------------
-accessible=True means the route must NEVER use stairs. There is no penalty
-or fallback mode: if no step-free route exists in the map data, we raise
-NoRouteError and tell the user, rather than sending someone with a mobility
-disability toward a staircase.
+accessible=True means the route must NEVER use stairs: stair edges are
+removed, not penalized. If the path next to a building needs stairs, we
+don't just say "no route": we route to the closest point that IS reachable
+without stairs, and flag it (destination_limited / origin_limited) so the
+user is told the route stops short of the building and by how much.
+
+All distances are meters internally; convert for display with units.py.
 """
 
 from collections import deque
@@ -16,10 +19,6 @@ from campus_nav.astar import WALKING_SPEED_MPS, NoRouteError, Route, astar, leng
 from campus_nav.buildings import Building, resolve
 from campus_nav.geo import nearest_node, nodes_within
 
-# If the nearest step-free path node is farther than this from a building,
-# we don't trust that it really serves the building. Normal snaps are at most
-# ~110 m (median 25 m), so this is generous.
-MAX_ACCESSIBLE_SNAP_M = 150
 
 # Consider every path node up to this much farther than the nearest one as a
 # possible start/end point for a building (other sides, other entrances).
@@ -46,11 +45,24 @@ class RouteResult:
     accessible: bool
     origin_snap_m: float        # straight-line meters from building point to the start node used
     destination_snap_m: float   # ... and from the end node used to the destination building
+    # True when the building's surroundings are stairs-only, so an accessible
+    # route starts/ends at the closest step-free point instead.
+    origin_limited: bool = False
+    destination_limited: bool = False
 
     @property
     def total_m(self) -> float:
-        """Path distance plus the short walks to/from the building points."""
-        return self.route.distance_m + self.origin_snap_m + self.destination_snap_m
+        """Walking distance, including the short walks to/from the buildings.
+
+        If the route stops short of a building (limited), that remaining
+        straight-line gap is NOT counted: it isn't a step-free walk we know of.
+        """
+        total = self.route.distance_m
+        if not self.origin_limited:
+            total += self.origin_snap_m
+        if not self.destination_limited:
+            total += self.destination_snap_m
+        return total
 
     @property
     def time_min(self) -> float:
@@ -104,16 +116,17 @@ def _main_step_free_nodes(G) -> frozenset:
 # Public API
 # --------------------------------------------------------------------------
 
-def endpoints(G, building: Building, accessible: bool) -> dict:
+def endpoints(G, building: Building, accessible: bool) -> tuple[dict, bool]:
     """Candidate graph nodes where a route may start/end for this building.
 
-    Returns {node_id: straight-line meters from the building point}. The
-    candidates are every step-free-network node within SNAP_SLACK_M of the
-    nearest one, so a route can use whichever side of the building is
+    Returns ({node_id: straight-line meters from the building point}, limited).
+
+    The candidates are every step-free-network node within SNAP_SLACK_M of
+    the nearest one, so a route can use whichever side of the building is
     cheapest. A* adds the straight-line meters to the cost, so a farther
     candidate only wins if it saves more walking than it costs.
 
-    Why only step-free-network nodes, in BOTH modes:
+    Why step-free-network nodes, in BOTH modes:
       * Accessible mode needs this: 29 buildings (Boelter, Powell, Math
         Sciences, ...) have a nearest node only reachable by stairs, so every
         accessible route to them would wrongly fail.
@@ -121,20 +134,26 @@ def endpoints(G, building: Building, accessible: bool) -> dict:
         with identical endpoints, accessible cost >= normal cost always holds
         (removing edges can't make the best path cheaper). It also stops
         normal routes from ending on a stair landing.
-    If no step-free node is within MAX_ACCESSIBLE_SNAP_M, normal mode falls
-    back to the nearest node of any kind; accessible mode reports no route.
+
+    Exception: if the building's nearest path node is NOT on the step-free
+    network, the path right next to the building needs stairs (29 of 255
+    buildings, e.g. Boelter Hall):
+      * normal mode uses the closest nodes of any kind (stairs are fine);
+      * accessible mode uses the closest step-free points instead and sets
+        limited=True, so the user is told the route stops short of the
+        building and how far away it ends.
     """
     main = _main_step_free_nodes(G)
-    _, nearest_d = nearest_node(G, building.lat, building.lon, allowed=main)
-    if nearest_d > MAX_ACCESSIBLE_SNAP_M:
+    nearest_any, any_d = nearest_node(G, building.lat, building.lon)
+
+    if nearest_any not in main:                     # stairs next to the building
         if not accessible:
-            node, d = nearest_node(G, building.lat, building.lon)
-            return {node: d}
-        raise NoRouteError(
-            f"No step-free route available: the nearest step-free path to "
-            f"{building.name} is {nearest_d:.0f} m away."
-        )
-    return nodes_within(G, building.lat, building.lon, nearest_d + SNAP_SLACK_M, allowed=main)
+            return nodes_within(G, building.lat, building.lon, any_d + SNAP_SLACK_M), False
+        _, d = nearest_node(G, building.lat, building.lon, allowed=main)
+        return nodes_within(G, building.lat, building.lon, d + SNAP_SLACK_M, allowed=main), True
+
+    candidates = nodes_within(G, building.lat, building.lon, any_d + SNAP_SLACK_M, allowed=main)
+    return candidates, False
 
 
 def plan_route(G, buildings, origin_query: str, destination_query: str,
@@ -142,22 +161,28 @@ def plan_route(G, buildings, origin_query: str, destination_query: str,
     """Resolve two building names and find the shortest walking route.
 
     Raises BuildingNotFound for an unknown/ambiguous name, and NoRouteError
-    when no route (or no step-free route, if accessible) exists.
+    if normal mode finds the buildings disconnected.
+
+    Accessible mode always returns a route: every accessible endpoint lies on
+    the main step-free network, which is connected without stairs by
+    construction. When a building's own nearest path needs stairs, the route
+    ends at the closest step-free point and destination_limited /
+    origin_limited tells the caller to say so.
     """
     origin = resolve(origin_query, buildings)
     destination = resolve(destination_query, buildings)
 
-    sources = endpoints(G, origin, accessible)
-    targets = endpoints(G, destination, accessible)
+    sources, origin_limited = endpoints(G, origin, accessible)
+    targets, destination_limited = endpoints(G, destination, accessible)
 
     cost = step_free_cost if accessible else length_cost
     try:
         route = astar(G, sources, targets, edge_cost=cost)
     except NoRouteError:
-        kind = "step-free route" if accessible else "route"
         raise NoRouteError(
-            f"No {kind} available from {origin.name} to {destination.name}."
+            f"No route available from {origin.name} to {destination.name}."
         ) from None
 
     return RouteResult(origin, destination, route, accessible,
-                       sources[route.path[0]], targets[route.path[-1]])
+                       sources[route.path[0]], targets[route.path[-1]],
+                       origin_limited, destination_limited)
