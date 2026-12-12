@@ -12,6 +12,23 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+## Data
+
+The walking network comes from OpenStreetMap via OSMnx: the UCLA campus boundary
+(OSM relation 7493269) buffered by 150 m. It is cached at `data/ucla_walk.graphml`.
+
+```bash
+python -m campus_nav.graph          # load cached graph (or download if missing) and print stats
+python -m campus_nav.graph --force  # re-download from OpenStreetMap
+```
+
+| Metric | Value |
+|---|---|
+| Nodes (intersections / endpoints) | 2,857 |
+| Walkable path segments | 3,604 |
+| Total path length | 99.2 km |
+| Directed `highway=steps` edges | 586 |
+
 ## Usage (planned)
 
 ```bash
