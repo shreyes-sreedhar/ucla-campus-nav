@@ -42,3 +42,15 @@ def nearest_node(G, lat: float, lon: float, allowed=None) -> tuple[int, float]:
     if best_node is None:
         raise ValueError("graph has no candidate nodes")
     return best_node, best_dist
+
+
+def nodes_within(G, lat: float, lon: float, radius_m: float, allowed=None) -> dict:
+    """All nodes within radius_m of (lat, lon), as {node_id: distance_m}. O(N)."""
+    out = {}
+    for node, data in G.nodes(data=True):
+        if allowed is not None and node not in allowed:
+            continue
+        d = haversine_m(lat, lon, data["y"], data["x"])
+        if d <= radius_m:
+            out[node] = d
+    return out

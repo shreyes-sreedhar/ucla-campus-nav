@@ -48,6 +48,19 @@ and time at 1.4 m/s. Checked against networkx's Dijkstra on 500 random pairs
 (0 mismatches); expands **68% fewer nodes** than Dijkstra on average
 (445 vs 1,397), ~1.2 ms per route.
 
+## Accessibility mode
+
+`accessible=True` **never uses stairs** (`highway=steps` edges are removed, not
+penalized). If no step-free route exists in the map data, the router says
+"No step-free route available" instead of falling back to stairs.
+
+Each building connects to the network through every step-free-network node
+within 40 m of its nearest one; A* searches from all origin candidates to all
+destination candidates at once (multi-source / multi-target via a virtual sink).
+Both modes share these endpoints, so accessible routes are never "shorter" than
+normal ones. On 1,000 random building pairs: 498 normal routes use stairs; their
+step-free alternatives are a median 90 m longer; 0 accessible routes contain stairs.
+
 ## Usage (planned)
 
 ```bash
