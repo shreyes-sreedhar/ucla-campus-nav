@@ -95,7 +95,7 @@ Edwin W. Pauley Pavilion -> Kerckhoff Hall  (step-free route)
   Walk time:  about 4 min
   Via:        Bruin Walk
   Stairs:     none (step-free)
-              66 ft (22 yd) longer than the route with stairs
+              64 ft (21 yd) longer than the route with stairs
 ```
 
 Exit codes: `0` success, `1` unknown/ambiguous building, `2` bad arguments,
