@@ -4,8 +4,13 @@
 
 Shortest walking routes between UCLA buildings, with a stair-free accessibility mode.
 
-**Status:** Phases 1–4 complete: routing engine, accessibility mode, CLI,
-schedule checker, web map UI, Docker + CI.
+- **Custom A\* routing** over 2,857 OpenStreetMap path nodes, with a haversine heuristic
+  (68% fewer nodes expanded than Dijkstra, verified against networkx on 500 random pairs)
+- **Step-free mode** that never uses stairs; if a building is only reachable by stairs,
+  it routes to the closest step-free point and says so
+- **Schedule checker** that flags tight or impossible walks between back-to-back classes
+- **Web map** (React + Leaflet + FastAPI) with shareable route links, plus a command-line tool
+- Imperial and metric units, typo-tolerant building search, 91 tests, Docker image, CI
 
 ![Step-free route from Royce Hall to Boelter Hall](docs/screenshot-step-free.png)
 
@@ -17,7 +22,7 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt     # runtime deps + pytest/httpx
 ```
 
-## Web app (Phase 3)
+## Web app
 
 FastAPI backend (`campus_nav/api.py`) + React/TypeScript/Leaflet frontend (`web/`).
 
@@ -52,7 +57,7 @@ a free tier (e.g. MapTiler, Stadia Maps) or self-hosted Protomaps.
 
 ![Schedule checker](docs/screenshot-schedule.png)
 
-## Docker (Phase 4)
+## Docker
 
 ```bash
 docker build -t ucla-campus-nav .
@@ -166,7 +171,7 @@ Edwin W. Pauley Pavilion -> Kerckhoff Hall  (step-free route)
               64 ft (21 yd) longer than the route with stairs
 ```
 
-### Schedule checker (Phase 2)
+### Schedule checker
 
 Flags back-to-back classes you can't comfortably walk between.
 
@@ -210,15 +215,11 @@ schedule.py   # schedule checker CLI
 examples/     # sample schedule
 ```
 
-## Roadmap
+## Future work
 
-1. ✅ Routing engine: OSM walking graph, custom A*, accessibility mode, CLI
-2. ✅ Schedule-aware: flag tight transitions between classes
-3. ✅ React + Leaflet map UI
-4. ✅ Docker + GitHub Actions CI
-
-Ideas next: slope-aware step-free routing (USGS elevation), raised-curb
-avoidance, accessible-entrance snapping (see ACCESSIBILITY.md).
+- Slope-aware step-free routing using USGS elevation data (ADA max ramp grade 8.33%)
+- Avoiding raised curbs, and snapping to wheelchair-accessible entrances
+  (see [ACCESSIBILITY.md](ACCESSIBILITY.md))
 
 ## License
 

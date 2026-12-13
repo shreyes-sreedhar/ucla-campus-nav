@@ -6,7 +6,7 @@
     python route.py --stats
 
 This file only parses arguments and formats output. All routing logic lives
-in the campus_nav package, so tests (and the Phase 3 web API) can call it
+in the campus_nav package, so tests (and the web API) can call it
 directly without going through the command line.
 """
 
