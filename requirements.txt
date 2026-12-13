@@ -1,5 +1,7 @@
+# Runtime
 osmnx>=2.0
 networkx>=3.2
 geopandas>=0.14
 shapely>=2.0
-pytest>=8.0
+fastapi>=0.115
+uvicorn>=0.30

@@ -16,37 +16,12 @@ import sys
 from campus_nav.astar import NoRouteError
 from campus_nav.buildings import BuildingNotFound, load_buildings
 from campus_nav.graph import graph_stats, load_graph
-from campus_nav.router import RouteResult, is_steps, plan_route
+from campus_nav.router import RouteResult, describe_path, plan_route
 from campus_nav.units import format_distance, format_minutes
 
 # Exit codes, so scripts can tell failures apart (0 = success).
 EXIT_NOT_FOUND = 1
 EXIT_NO_ROUTE = 3
-
-
-def chosen_edge(G, u, v, accessible: bool) -> dict:
-    """The edge A* actually used between u and v (cheapest allowed parallel edge)."""
-    options = [d for d in G[u][v].values() if not (accessible and is_steps(d))]
-    return min(options, key=lambda d: d["length"])
-
-
-def describe_path(G, result: RouteResult) -> tuple[list[str], int]:
-    """Named walkways along the route (in order), and number of staircases."""
-    names, staircases, on_stairs = [], 0, False
-    path = result.route.path
-    for u, v in zip(path, path[1:]):
-        d = chosen_edge(G, u, v, result.accessible)
-        # A staircase is a run of consecutive stair edges; count each run once.
-        if is_steps(d) and not on_stairs:
-            staircases += 1
-        on_stairs = is_steps(d)
-
-        name = d.get("name")
-        if isinstance(name, list):      # merged edge with several names
-            name = name[0]
-        if name and (not names or names[-1] != name) and name not in names:
-            names.append(name)
-    return names, staircases
 
 
 def format_result(G, result: RouteResult, units: str, compare: RouteResult | None = None) -> str:

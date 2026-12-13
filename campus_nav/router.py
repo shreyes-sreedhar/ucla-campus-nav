@@ -196,3 +196,32 @@ def plan_route(G, buildings, origin_query: str, destination_query: str,
     return RouteResult(origin, destination, route, accessible,
                        sources[route.path[0]], targets[route.path[-1]],
                        origin_limited, destination_limited)
+
+
+# --------------------------------------------------------------------------
+# Describing a route (shared by the CLI and the web API)
+# --------------------------------------------------------------------------
+
+def edge_used(G, u, v, accessible: bool) -> dict:
+    """The edge A* actually used between u and v (cheapest allowed parallel edge)."""
+    options = [d for d in G[u][v].values() if not (accessible and is_steps(d))]
+    return min(options, key=lambda d: d["length"])
+
+
+def describe_path(G, result: RouteResult) -> tuple[list[str], int]:
+    """Named walkways along the route (in order), and number of staircases."""
+    names, staircases, on_stairs = [], 0, False
+    path = result.route.path
+    for u, v in zip(path, path[1:]):
+        d = edge_used(G, u, v, result.accessible)
+        # A staircase is a run of consecutive stair edges; count each run once.
+        if is_steps(d) and not on_stairs:
+            staircases += 1
+        on_stairs = is_steps(d)
+
+        name = d.get("name")
+        if isinstance(name, list):      # merged edge with several names
+            name = name[0]
+        if name and (not names or names[-1] != name) and name not in names:
+            names.append(name)
+    return names, staircases

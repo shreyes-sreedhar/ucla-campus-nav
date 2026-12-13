@@ -2,15 +2,48 @@
 
 Shortest walking routes between UCLA buildings, with a stair-free accessibility mode.
 
-**Status:** Phases 1–2 complete: routing engine, accessibility mode, CLI, schedule checker.
+**Status:** Phases 1–3 complete: routing engine, accessibility mode, CLI,
+schedule checker, web map UI.
+
+![Step-free route from Royce Hall to Boelter Hall](docs/screenshot-step-free.png)
 
 ## Setup
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt     # runtime deps + pytest/httpx
 ```
+
+## Web app (Phase 3)
+
+FastAPI backend (`campus_nav/api.py`) + React/TypeScript/Leaflet frontend (`web/`).
+
+```bash
+# terminal 1: API on :8000
+uvicorn campus_nav.api:app --reload
+
+# terminal 2: UI on :5173 (proxies /api to :8000)
+cd web && npm install && npm run dev
+```
+
+Production: `cd web && npm run build`, then `uvicorn campus_nav.api:app` serves
+both the API and the built UI on one port.
+
+- Draws the route on OpenStreetMap tiles; staircases in red, dashed connectors to buildings
+- Step-free toggle and ft/mi vs m/km toggle (re-route instantly)
+- Building autocomplete; unknown names show clickable "Did you mean" suggestions
+- Class schedule tab: paste a CSV, see ok / Tight / Late per transition, click one to map it
+- Shareable URLs: `/?from=Royce+Hall&to=Boelter+Hall&step_free=1`
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/buildings` | building names + coordinates |
+| `GET /api/route?origin=&destination=&accessible=&units=` | route line, stair sections, distance/time text, accessibility notes |
+| `POST /api/schedule` | `{csv, accessible, speed_mph, buffer, units}` → transitions with status |
+| `GET /api/health` | liveness + graph size |
+
+![Schedule checker](docs/screenshot-schedule.png)
 
 ## Data
 
@@ -68,7 +101,7 @@ all internal math is in meters.
 ## Tests
 
 ```bash
-python -m pytest -q        # 82 tests, ~5 s, offline (uses committed data/)
+python -m pytest -q        # 91 tests, ~6 s, offline (uses committed data/)
 ```
 
 Covers: the 5-node whiteboard trace (exact path and nodes expanded), A* vs
@@ -130,7 +163,9 @@ Exit codes (route.py): `0` success, `1` unknown/ambiguous building, `2` bad argu
 ## Project layout
 
 ```
-campus_nav/   # library code (graph loading, buildings, A* search)
+campus_nav/   # library code (graph, buildings, A*, router, schedule, API)
+web/          # React + TypeScript + Leaflet frontend
+docs/         # screenshots
 tests/        # pytest suite
 data/         # cached OpenStreetMap graph + building list
 route.py      # route CLI
