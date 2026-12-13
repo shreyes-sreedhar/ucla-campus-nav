@@ -1,0 +1,13 @@
+.git
+.venv
+cache
+**/__pycache__
+.pytest_cache
+web/node_modules
+web/dist
+web/*.tsbuildinfo
+docs
+tests
+*.md
+!README.md
+.DS_Store

@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older, now-irrelevant run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-tests:
+    name: Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements*.txt
+            requirements.lock
+      - name: Install
+        run: pip install -r requirements-dev.txt -c requirements.lock
+      - name: Run tests
+        run: python -m pytest -q
+
+  web-build:
+    name: Web type-check and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build    # tsc type-check, then Vite production build
+
+  docker:
+    name: Docker build and smoke test
+    needs: [python-tests, web-build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ucla-campus-nav:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start container
+        run: docker run -d --name app -p 8000:8000 ucla-campus-nav:ci
+      - name: Wait for healthy API
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf localhost:8000/api/health && exit 0
+            sleep 1
+          done
+          echo "API never became healthy" && exit 1
+      - name: Smoke test API, UI and CLI
+        run: |
+          # Step-free route must come back with a path and zero stair sections.
+          curl -sf "localhost:8000/api/route?origin=Royce%20Hall&destination=Boelter%20Hall&accessible=true" \
+            | python3 -c "import json,sys; r=json.load(sys.stdin); assert r['line'] and r['stairs'] == [], r; print('route ok:', r['distance_text'])"
+          # The built React app is served at /.
+          curl -sf localhost:8000/ | grep -q '<div id="root">' && echo "ui ok"
+          # Unknown buildings return 404 with suggestions.
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'localhost:8000/api/route?origin=young&destination=Royce%20Hall')" = 404 && echo "404 ok"
+          # The CLI works inside the image too.
+          docker exec app python route.py "Royce Hall" "Boelter Hall" --accessible
+          # Container runs as a non-root user.
+          test "$(docker exec app id -u)" != 0 && echo "non-root ok"
+      - name: Container logs
+        if: always()
+        run: docker logs app || true

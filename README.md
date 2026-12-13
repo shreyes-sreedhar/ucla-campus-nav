@@ -1,9 +1,11 @@
 # UCLA Campus Navigator
 
+[![CI](https://github.com/shreyes-sreedhar/ucla-campus-nav/actions/workflows/ci.yml/badge.svg)](https://github.com/shreyes-sreedhar/ucla-campus-nav/actions/workflows/ci.yml)
+
 Shortest walking routes between UCLA buildings, with a stair-free accessibility mode.
 
-**Status:** Phases 1–3 complete: routing engine, accessibility mode, CLI,
-schedule checker, web map UI.
+**Status:** Phases 1–4 complete: routing engine, accessibility mode, CLI,
+schedule checker, web map UI, Docker + CI.
 
 ![Step-free route from Royce Hall to Boelter Hall](docs/screenshot-step-free.png)
 
@@ -44,6 +46,30 @@ both the API and the built UI on one port.
 | `GET /api/health` | liveness + graph size |
 
 ![Schedule checker](docs/screenshot-schedule.png)
+
+## Docker (Phase 4)
+
+```bash
+docker build -t ucla-campus-nav .
+docker run -p 8000:8000 ucla-campus-nav        # open http://localhost:8000
+docker run --rm ucla-campus-nav python route.py "Royce Hall" "Boelter Hall" --accessible
+```
+
+Two-stage build: a Node stage builds the React app, then a slim Python image
+runs FastAPI and serves both the API and the static UI. Runs as a non-root
+user, with a health check on `/api/health`. Dependencies install from
+`requirements.lock` (exact tested versions) for reproducible builds.
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) on every push and pull request:
+
+1. **Python tests:** the full pytest suite
+2. **Web build:** `npm ci`, TypeScript type-check, Vite production build
+3. **Docker:** builds the image (layer cache via GitHub Actions cache), starts
+   it, and smoke-tests it: health check, a step-free route with zero stair
+   sections, the UI at `/`, a 404 for unknown buildings, the CLI inside the
+   container, and that it isn't running as root. Runs only if 1 and 2 pass.
 
 ## Data
 
@@ -169,13 +195,18 @@ docs/         # screenshots
 tests/        # pytest suite
 data/         # cached OpenStreetMap graph + building list
 route.py      # route CLI
+Dockerfile    # two-stage image (Node build -> Python runtime)
+.github/      # CI workflow
 schedule.py   # schedule checker CLI
 examples/     # sample schedule
 ```
 
 ## Roadmap
 
-1. Routing engine: OSM walking graph, custom A*, accessibility mode, CLI
-2. Schedule-aware: flag tight transitions between classes
-3. React + Leaflet map UI
-4. Docker + GitHub Actions CI
+1. ✅ Routing engine: OSM walking graph, custom A*, accessibility mode, CLI
+2. ✅ Schedule-aware: flag tight transitions between classes
+3. ✅ React + Leaflet map UI
+4. ✅ Docker + GitHub Actions CI
+
+Ideas next: slope-aware step-free routing (USGS elevation), raised-curb
+avoidance, accessible-entrance snapping (see ACCESSIBILITY.md).
