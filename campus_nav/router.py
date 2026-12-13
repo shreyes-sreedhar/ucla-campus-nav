@@ -65,6 +65,16 @@ class RouteResult:
         return total
 
     @property
+    def door_to_door_m(self) -> float:
+        """Path plus BOTH building gaps, even when limited.
+
+        Use this for time estimates (e.g. making it to class): a person still
+        has to cover a limited gap somehow (an inside elevator, a longer way
+        around), so leaving it out would underestimate. Conservative.
+        """
+        return self.route.distance_m + self.origin_snap_m + self.destination_snap_m
+
+    @property
     def time_min(self) -> float:
         return self.total_m / WALKING_SPEED_MPS / 60
 

@@ -108,6 +108,7 @@ def resolve(query: str, buildings: list[Building]) -> Building:
     2. every query word starts a name word  "boelter"     -> Boelter Hall
                                             "kerck"       -> Kerckhoff Hall
     3. fuzzy (typo) match via difflib       "boelterr hal" -> Boelter Hall
+                                            "kerkhoff"     -> Kerckhoff Hall
     A rule that yields several candidates raises BuildingNotFound with them
     as suggestions, rather than guessing.
     """
@@ -129,11 +130,36 @@ def resolve(query: str, buildings: list[Building]) -> Building:
     if len(hits) > 1:
         raise BuildingNotFound(query, sorted(b.name for b in hits)[:8])
 
-    # 3. Fuzzy: difflib's ratio = 2*matching_chars / total_chars (0..1).
-    close = difflib.get_close_matches(q, by_norm.keys(), n=5, cutoff=0.75)
-    if len(close) == 1 or (close and difflib.SequenceMatcher(None, q, close[0]).ratio() >= 0.9):
-        return by_norm[close[0]]
-    raise BuildingNotFound(query, [by_norm[c].name for c in close])
+    # 3. Fuzzy (typos). Score against the full name AND the name without
+    #    generic words, so "Kerkhoff" can match "Kerckhoff Hall" while a shared
+    #    " hall" can't make "Nowhere Hall" look like "Hershey Hall".
+    scored = sorted(((_similarity(q, n), n) for n in by_norm), reverse=True)
+    best_score, best_name = scored[0]
+    runner_up = scored[1][0] if len(scored) > 1 else 0.0
+    # Auto-accept only a strong match that clearly beats the runner-up.
+    # A wrong building is worse than asking.
+    if best_score >= FUZZY_ACCEPT and best_score - runner_up >= FUZZY_MARGIN:
+        return by_norm[best_name]
+    suggestions = [by_norm[n].name for score, n in scored[:5] if score >= FUZZY_SUGGEST]
+    raise BuildingNotFound(query, suggestions)
+
+
+# difflib ratio thresholds (0..1): 2 * matching characters / total characters.
+FUZZY_ACCEPT = 0.85
+FUZZY_MARGIN = 0.05
+FUZZY_SUGGEST = 0.6
+GENERIC_WORDS = {"hall", "building", "library", "center", "centre", "pavilion", "the", "ucla"}
+
+
+def _strip_generic(s: str) -> str:
+    return " ".join(w for w in s.split() if w not in GENERIC_WORDS)
+
+
+def _similarity(q: str, name: str) -> float:
+    full = difflib.SequenceMatcher(None, q, name).ratio()
+    q_core, n_core = _strip_generic(q), _strip_generic(name)
+    core = difflib.SequenceMatcher(None, q_core, n_core).ratio() if q_core and n_core else 0.0
+    return max(full, core)
 
 
 if __name__ == "__main__":

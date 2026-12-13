@@ -22,6 +22,8 @@ def test_buildings_loaded(buildings):
     ("boelter", "Boelter Hall"),         # word prefix
     ("math sci", "Math Sciences"),       # multi-word prefix
     ("Boelterr Hal", "Boelter Hall"),    # typo
+    ("Royse Hall", "Royce Hall"),        # typo with a close runner-up (Rolfe Hall)
+    ("Kerkhoff", "Kerckhoff Hall"),      # typo, generic word omitted
 ])
 def test_resolve(buildings, query, expected):
     assert resolve(query, buildings).name == expected
@@ -34,7 +36,14 @@ def test_ambiguous_name_lists_options(buildings):
     assert "Charles E. Young Research Library" in err.value.suggestions
 
 
-@pytest.mark.parametrize("query", ["zzzz", "", "   "])
+def test_made_up_name_is_not_silently_matched(buildings):
+    # Shares " hall" with real buildings, but isn't one. Must ask, not guess.
+    with pytest.raises(BuildingNotFound) as err:
+        resolve("Nowhere Hall", buildings)
+    assert err.value.suggestions        # offers options instead
+
+
+@pytest.mark.parametrize("query", ["zzzz", "", "   ", "Hogwarts", "Smith Hall"])
 def test_unknown_name_raises(buildings, query):
     with pytest.raises(BuildingNotFound):
         resolve(query, buildings)

@@ -2,7 +2,7 @@
 
 Shortest walking routes between UCLA buildings, with a stair-free accessibility mode.
 
-**Status:** Phase 1 complete: routing engine, accessibility mode, CLI, tests.
+**Status:** Phases 1–2 complete: routing engine, accessibility mode, CLI, schedule checker.
 
 ## Setup
 
@@ -68,7 +68,7 @@ all internal math is in meters.
 ## Tests
 
 ```bash
-python -m pytest -q        # 49 tests, ~5 s, offline (uses committed data/)
+python -m pytest -q        # 82 tests, ~5 s, offline (uses committed data/)
 ```
 
 Covers: the 5-node whiteboard trace (exact path and nodes expanded), A* vs
@@ -98,7 +98,33 @@ Edwin W. Pauley Pavilion -> Kerckhoff Hall  (step-free route)
               64 ft (21 yd) longer than the route with stairs
 ```
 
-Exit codes: `0` success, `1` unknown/ambiguous building, `2` bad arguments,
+### Schedule checker (Phase 2)
+
+Flags back-to-back classes you can't comfortably walk between.
+
+```bash
+python schedule.py examples/schedule.csv
+python schedule.py examples/schedule.csv --accessible --speed-mph 2.5 --buffer 3
+```
+
+CSV columns: `course,building,days,start,end` (days `MWF` / `TR` / `TTh`;
+times `13:50` or `1:50pm`). Each transition is **ok**, **TIGHT** (walk fits
+with less than `--buffer` minutes to spare), **LATE** (walk is longer than the
+gap) or **CONFLICT** (classes overlap). Timing counts the full door-to-door
+distance, including any gap to the nearest step-free point.
+
+```
+Tuesday  (walking routes)
+   9:30am-10:45am HIST 1A      Royce Hall
+                   | 0.40 mi (2,104 ft), 8 min walk, 10 min gap  -> ok (2 min to spare)
+  10:55am-12:15pm CHEM 14A     Young Hall
+                   | 0.20 mi (1,034 ft), 4 min walk, 5 min gap  -> TIGHT (1 min to spare)
+  12:20pm-1:35pm  LIFESCI 7A   Life Sciences Building
+                   | 0.39 mi (2,040 ft), 7 min walk, 5 min gap  -> LATE by ~2 min
+   1:40pm-2:55pm  WRITING 1    Kaplan Hall
+```
+
+Exit codes (route.py): `0` success, `1` unknown/ambiguous building, `2` bad arguments,
 `3` no route.
 
 ## Project layout
@@ -107,7 +133,9 @@ Exit codes: `0` success, `1` unknown/ambiguous building, `2` bad arguments,
 campus_nav/   # library code (graph loading, buildings, A* search)
 tests/        # pytest suite
 data/         # cached OpenStreetMap graph + building list
-route.py      # command-line entry point
+route.py      # route CLI
+schedule.py   # schedule checker CLI
+examples/     # sample schedule
 ```
 
 ## Roadmap
