@@ -2,7 +2,7 @@
 
 Shortest walking routes between UCLA buildings, with a stair-free accessibility mode.
 
-**Status:** Phase 1 in progress (routing engine + CLI).
+**Status:** Phase 1 complete: routing engine, accessibility mode, CLI, tests.
 
 ## Setup
 
@@ -68,7 +68,7 @@ all internal math is in meters.
 ## Tests
 
 ```bash
-python -m pytest -q        # 42 tests, ~4 s, offline (uses committed data/)
+python -m pytest -q        # 49 tests, ~5 s, offline (uses committed data/)
 ```
 
 Covers: the 5-node whiteboard trace (exact path and nodes expanded), A* vs
@@ -78,11 +78,28 @@ and never beating normal routes, stairs-only destinations, disconnected graphs,
 name matching, and unit conversion. Verified by mutation: allowing stairs in
 accessible mode fails 3 tests; an overestimating heuristic fails 6.
 
-## Usage (planned)
+## Usage
 
 ```bash
-python route.py "Royce Hall" "Boelter Hall" --accessible
+python route.py "Royce Hall" "Boelter Hall"               # regular route
+python route.py "Royce Hall" "Boelter Hall" --accessible  # never uses stairs
+python route.py pauley kerckhoff --metric                 # partial names, meters
+python route.py --stats                                   # graph + building counts
 ```
+
+```
+$ python route.py "Pauley" "Kerckhoff Hall" --accessible
+Edwin W. Pauley Pavilion -> Kerckhoff Hall  (step-free route)
+
+  Distance:   0.23 mi (1,219 ft)
+  Walk time:  about 4 min
+  Via:        Bruin Walk
+  Stairs:     none (step-free)
+              66 ft (22 yd) longer than the route with stairs
+```
+
+Exit codes: `0` success, `1` unknown/ambiguous building, `2` bad arguments,
+`3` no route.
 
 ## Project layout
 
