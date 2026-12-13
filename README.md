@@ -81,6 +81,10 @@ GitHub Actions (`.github/workflows/ci.yml`) on every push and pull request:
 The walking network comes from OpenStreetMap via OSMnx: the UCLA campus boundary
 (OSM relation 7493269) buffered by 150 m. It is cached at `data/ucla_walk.graphml`.
 
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
+available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/).
+The files in `data/` are derived from it and are shared under the same license.
+
 ```bash
 python -m campus_nav.graph          # load cached graph (or download if missing) and print stats
 python -m campus_nav.graph --force  # re-download from OpenStreetMap
@@ -215,3 +219,8 @@ examples/     # sample schedule
 
 Ideas next: slope-aware step-free routing (USGS elevation), raised-curb
 avoidance, accessible-entrance snapping (see ACCESSIBILITY.md).
+
+## License
+
+Code: [MIT](LICENSE). Map data in `data/`: © OpenStreetMap contributors, ODbL
+(see [Data](#data)).
