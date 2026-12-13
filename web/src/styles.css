@@ -128,3 +128,7 @@ textarea { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; resiz
   .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
   .map-wrap { height: 55vh; }
 }
+
+/* Mute the background map so the route is the most prominent thing on it.
+   Applied to the tile layer only; route lines and markers keep full color. */
+.muted-tiles { filter: grayscale(0.9) contrast(0.85) brightness(1.06); }

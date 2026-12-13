@@ -5,6 +5,16 @@ import type { RouteResponse } from "./types";
 
 const UCLA_CENTER: [number, number] = [34.0705, -118.443];
 
+// Background map tiles: OpenStreetMap's standard tiles (free, no API key).
+// They're muted with a CSS filter on the tile layer only (see .muted-tiles in
+// styles.css), so the blue route and red stairs stand out while the map
+// itself stays readable. To use another provider later, change url/attribution.
+const BASEMAP = {
+  url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  maxZoom: 19,
+};
+
 const COLORS = {
   route: "#2774AE",     // UCLA blue
   casing: "#ffffff",
@@ -33,9 +43,10 @@ export default function MapView({ route }: { route: RouteResponse | null }) {
   return (
     <MapContainer center={UCLA_CENTER} zoom={16} className="map" aria-label="Campus map">
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        maxZoom={19}
+        url={BASEMAP.url}
+        attribution={BASEMAP.attribution}
+        maxZoom={BASEMAP.maxZoom}
+        className="muted-tiles"
       />
       {route && (
         <>

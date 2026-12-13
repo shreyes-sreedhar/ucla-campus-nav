@@ -32,7 +32,12 @@ cd web && npm install && npm run dev
 Production: `cd web && npm run build`, then `uvicorn campus_nav.api:app` serves
 both the API and the built UI on one port.
 
-- Draws the route on OpenStreetMap tiles; staircases in red, dashed connectors to buildings
+Map tiles come from OpenStreetMap's public tile server (free, no API key),
+which is fine for development and demos but not for heavy traffic. Before a
+public deployment, switch `BASEMAP` in `web/src/MapView.tsx` to a provider with
+a free tier (e.g. MapTiler, Stadia Maps) or self-hosted Protomaps.
+
+- Draws the route on muted OpenStreetMap tiles (CSS-filtered so the route stands out); staircases in red, dashed connectors to buildings
 - Step-free toggle and ft/mi vs m/km toggle (re-route instantly)
 - Building autocomplete; unknown names show clickable "Did you mean" suggestions
 - Class schedule tab: paste a CSV, see ok / Tight / Late per transition, click one to map it
